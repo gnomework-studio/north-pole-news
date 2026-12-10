@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NPNN — North Pole News Network (12.25 FM)</title>
+  <meta name="description" content="25 recorded daily radio reports from the North Pole following The Great Gingerbread Vanishing, December 1–25." />
+  <meta name="theme-color" content="#123E35" />
+
+  <!-- iOS & Android PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="North Pole News" />
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Masthead -->
+    <header class="masthead">
+      <div class="masthead-row">
+        <div class="brand-lockup">
+          <img src="./assets/icon-192.png" alt="Pippin Jingleton, NPNN Chief Anchor" class="brand-avatar" />
+          <div class="brand-text">
+            <span class="brand-title">North Pole News</span>
+            <span class="brand-freq">NPNN 12.25 FM · Tinsel Tower</span>
+          </div>
+        </div>
+        <div class="masthead-actions">
+          <div id="onAirLamp" class="on-air-lamp" aria-live="polite">
+            <span class="lamp-dot"></span>
+            <span id="onAirText">Ready</span>
+          </div>
+          <button id="openSettingsBtn" class="icon-btn" aria-label="Settings">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Smart Phone Install Banner -->
+      <div id="installBanner" class="install-banner hidden">
+        <div class="install-banner-copy">
+          <strong>Add to Your Home Screen</strong>
+          <span id="installBannerHint">Install to listen offline on iPhone or Android.</span>
+        </div>
+        <div class="install-banner-actions">
+          <button id="installActionBtn" class="btn-install">Install</button>
+          <button id="dismissInstallBtn" class="btn-dismiss" aria-label="Dismiss">✕</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: ON AIR (SIMPLIFIED: PLAY → TODAY'S CLUE → WHO DO YOU SUSPECT? → SCRIPT → SOUNDBOARD) -->
+      <section id="tab-onair" class="tab-panel active" aria-label="Today's Broadcast">
+        <!-- 1. LEAD WITH PLAY -->
+        <article class="studio-card">
+          <div class="studio-hero">
+            <img src="./assets/studio-banner.jpg" alt="Inside Tinsel Tower Radio Studio at the North Pole" />
+            <div class="studio-hero-scrim">
+              <div class="hero-top-bar">
+                <span id="epDateChip" class="date-chip">DEC 7 · REPORT #07</span>
+                <span id="epCountdownChip" class="countdown-chip">18 sleeps to Christmas!</span>
+              </div>
+              <div class="hero-bottom-meta">
+                <span id="epWeather" class="weather-readout"></span>
+                <span id="epDuration" class="duration-tag"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="episode-header">
+            <div id="epActKicker" class="act-kicker"></div>
+            <h1 id="epTitle" class="episode-title">Loading today's report...</h1>
+            <p id="epSubtitle" class="episode-subtitle"></p>
+          </div>
+
+          <!-- Focused Recorded-Audio Player Deck -->
+          <div class="player-deck">
+            <div class="player-top">
+              <div class="now-speaking">
+                <div id="nowSpeakingLabel" class="now-speaking-label">READY TO LISTEN</div>
+                <div id="nowSpeakingName" class="now-speaking-name">Tap Play for Today's Broadcast</div>
+              </div>
+              <div id="equalizer" class="equalizer" aria-hidden="true">
+                <span class="eq-bar"></span>
+                <span class="eq-bar"></span>
+                <span class="eq-bar"></span>
+                <span class="eq-bar"></span>
+                <span class="eq-bar"></span>
+                <span class="eq-bar"></span>
+              </div>
+            </div>
+
+            <div class="scrubber-wrap">
+              <input id="audioScrubber" class="scrubber-input" type="range" min="0" max="1000" value="0" aria-label="Broadcast progress" />
+              <div class="time-row">
+                <span id="timeCurrent">0:00</span>
+                <span id="timeTotal">0:00</span>
+              </div>
+            </div>
+
+            <div class="player-controls">
+              <button id="prevSegBtn" class="btn-deck" aria-label="Previous reporter" title="Previous reporter">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+              </button>
+              <button id="playPauseBtn" class="btn-play-main">
+                <span id="playIcon">▶</span>
+                <span id="playLabel">Play Broadcast</span>
+              </button>
+              <button id="nextSegBtn" class="btn-deck" aria-label="Next reporter" title="Next reporter">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="day-nav-bar">
+            <button id="prevDayBtn" class="btn-day-nav">← Dec 6</button>
+            <span id="epListenedBadge" class="listened-badge"></span>
+            <button id="nextDayBtn" class="btn-day-nav">Opens tomorrow!</button>
+          </div>
+        </article>
+
+        <!-- 2. TODAY'S CLUE -->
+        <div class="clue-spotlight">
+          <div class="clue-header">
+            <span id="clueCode" class="clue-code">TODAY'S CLUE · EV-1201</span>
+            <button id="jumpCaseFileBtn" class="btn-chip">Full Case File →</button>
+          </div>
+          <h3 id="clueTitle" class="clue-title"></h3>
+          <p id="clueDetail" class="clue-detail"></p>
+          <div class="joke-box">
+            <span id="epJoke"></span>
+            <button id="jokeRimshotBtn" class="btn-chip" title="Play rimshot">🥁</button>
+          </div>
+        </div>
+
+        <!-- 3. WHO DO YOU SUSPECT? (OR REVEAL THEORY TIMELINE ON DEC 18+) -->
+        <div id="suspectPromptContainer"></div>
+
+        <!-- 4. READ-ALONG SCRIPT -->
+        <div class="section-heading">
+          <h2>Read Along</h2>
+          <span>Tap any reporter to jump</span>
+        </div>
+        <div id="transcriptList" class="transcript-list"></div>
+
+        <!-- 5. KIDS STUDIO SOUNDBOARD (LOWER DOWN) -->
+        <div class="soundboard-card">
+          <div class="soundboard-header">
+            <h3>Studio Soundboard</h3>
+            <span>Tap for live radio sound effects!</span>
+          </div>
+          <div class="sfx-grid">
+            <button class="sfx-btn" data-sfx="introJingle">
+              <span class="sfx-emoji">🎺</span>
+              <span>Jingle</span>
+            </button>
+            <button class="sfx-btn" data-sfx="sleighBells">
+              <span class="sfx-emoji">🔔</span>
+              <span>Bells</span>
+            </button>
+            <button class="sfx-btn" data-sfx="clueReveal">
+              <span class="sfx-emoji">🔍</span>
+              <span>Clue</span>
+            </button>
+            <button class="sfx-btn" data-sfx="rimshot">
+              <span class="sfx-emoji">🥁</span>
+              <span>Rimshot</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: DEC 1-25 CALENDAR -->
+      <section id="tab-episodes" class="tab-panel" aria-label="December Calendar">
+        <div class="archive-header-card">
+          <h1>December Calendar</h1>
+          <p id="archiveSubtitle">A brand-new North Pole report opens every day on the way to Christmas!</p>
+          <div class="progress-bar-track">
+            <div id="archiveProgressFill" class="progress-bar-fill" style="width: 0%"></div>
+          </div>
+          <div class="progress-caption">
+            <span id="archiveCountText">0 of 25 heard</span>
+            <span id="archiveModeLabel">1 new report each day!</span>
+          </div>
+        </div>
+        <div id="archiveContainer"></div>
+      </section>
+
+      <!-- TAB 3: CASE FILE -->
+      <section id="tab-casefile" class="tab-panel" aria-label="Case File">
+        <div class="case-banner">
+          <h1>The Great Gingerbread Vanishing</h1>
+          <p id="caseSummary">Track clues, clear suspects, and see how your guesses evolve!</p>
+        </div>
+
+        <!-- Checkpoint Theory Timeline (shown once any checkpoint is locked or after Dec 18 reveal) -->
+        <div id="caseTimelineContainer"></div>
+
+        <div class="section-heading">
+          <h2>Suspect Board</h2>
+          <span id="theoryStatusLabel">Pick who you suspect</span>
+        </div>
+        <div id="suspectList" class="suspect-list"></div>
+
+        <div class="section-heading">
+          <h2>Clue Board</h2>
+          <span id="clueCountLabel">0 / 25 clues</span>
+        </div>
+        <div id="evidenceList" class="evidence-list"></div>
+      </section>
+    </main>
+
+    <!-- Sticky Mini-Player (appears while listening when main player scrolls out of view) -->
+    <div id="miniPlayer" class="mini-player hidden" aria-label="Now playing mini controls">
+      <div class="mini-player-inner">
+        <button id="miniPlayPauseBtn" type="button" class="mini-play-btn" aria-label="Pause or resume broadcast">❚❚</button>
+        <div class="mini-meta">
+          <div id="miniSpeaker" class="mini-speaker">Pippin Jingleton</div>
+          <div id="miniTime" class="mini-time">0:00 / 1:25</div>
+        </div>
+        <button id="miniJumpTopBtn" type="button" class="mini-top-btn" aria-label="Scroll back to player">↑ Deck</button>
+      </div>
+    </div>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="bottom-nav" aria-label="Main Navigation">
+      <div class="bottom-nav-inner">
+        <button class="nav-tab active" data-tab="onair">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"></path>
+            <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"></path>
+            <circle cx="12" cy="12" r="2"></circle>
+            <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"></path>
+            <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"></path>
+          </svg>
+          <span>On Air</span>
+        </button>
+        <button class="nav-tab" data-tab="episodes">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span>Dec 1–25</span>
+        </button>
+        <button class="nav-tab" data-tab="casefile">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <span>Case File</span>
+          <span id="caseFileBadge" class="nav-badge">0</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Studio Settings Modal Sheet -->
+  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden inert>
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="settingsTitle">Studio Settings</h2>
+        <button id="closeSettingsBtn" class="btn-chip" aria-label="Close settings">Done</button>
+      </div>
+
+      <!-- Playback Speed (Moved into Settings!) -->
+      <div class="setting-block">
+        <div class="setting-info">
+          <strong id="speedLabel">Playback Speed</strong>
+          <span>Adjust how fast the reporters talk.</span>
+        </div>
+        <div id="speedGrid" class="speed-grid" role="group" aria-labelledby="speedLabel">
+          <button type="button" class="speed-opt" data-speed="0.85">0.85x</button>
+          <button type="button" class="speed-opt active" data-speed="1">1.0x</button>
+          <button type="button" class="speed-opt" data-speed="1.15">1.15x</button>
+          <button type="button" class="speed-opt" data-speed="1.25">1.25x</button>
+        </div>
+      </div>
+
+      <!-- Soundboard SFX Toggle -->
+      <div class="setting-row">
+        <label class="setting-info" for="toggleSfx">
+          <strong>Soundboard Effects</strong>
+          <span>Enable the interactive Jingle, Bells, Clue &amp; Rimshot buttons.</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="toggleSfx" aria-label="Enable Soundboard Effects" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <!-- Parent Preview Mode (Protected by Grown-Up Math Gate!) -->
+      <div class="setting-block">
+        <div class="setting-row" style="padding:0;border:none;">
+          <label class="setting-info" for="toggleUnlockAll">
+            <strong>Parent Preview Mode</strong>
+            <span>Unlock all 25 days early (protected by a quick grown-up check).</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="toggleUnlockAll" aria-label="Toggle Parent Preview Mode" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div id="parentGateBox" class="gate-box hidden">
+          <p id="parentGateQuestion">Grown-up check: What is 8 × 7 + 5?</p>
+          <div class="gate-input-row">
+            <input id="parentGateInput" class="gate-input" type="number" inputmode="numeric" aria-labelledby="parentGateQuestion" placeholder="Answer" />
+            <button id="parentGateSubmit" type="button" class="btn-primary-sm">Unlock</button>
+            <button id="parentGateCancel" type="button" class="btn-secondary-sm">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Offline Episode Downloader -->
+      <div class="setting-block">
+        <div class="setting-info">
+          <strong>Offline Listening</strong>
+          <span id="offlineStatusText">Save all 25 recorded MP3 episodes onto this phone for road trips &amp; flights.</span>
+        </div>
+        <button id="downloadAllBtn" type="button" class="btn-offline-dl">Save All 25 MP3s Offline</button>
+      </div>
+
+      <div class="install-steps-box">
+        <h3>Install on Your Phone</h3>
+        <ol>
+          <li><strong>iPhone (Safari):</strong> Tap <strong>Share</strong> → <strong>Add to Home Screen</strong>.</li>
+          <li><strong>Android (Chrome):</strong> Tap <strong>⋮ Menu</strong> → <strong>Install app</strong>.</li>
+          <li>Recorded broadcasts keep playing even when your phone screen locks!</li>
+        </ol>
+      </div>
+
+      <!-- Protected Reset with Explicit 2-Step Confirmation -->
+      <button id="resetRequestBtn" type="button" class="btn-danger-outline">Reset Listening &amp; Guesses</button>
+      <div id="resetConfirmBox" class="confirm-box hidden">
+        <p>Are you sure? This clears all heard stars, clues, and saved checkpoint guesses for the whole family.</p>
+        <div class="confirm-actions">
+          <button id="resetConfirmYes" type="button" class="btn-danger-sm">Yes, Reset Everything</button>
+          <button id="resetConfirmNo" type="button" class="btn-secondary-sm">Keep Progress</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./episodes.js"></script>
+  <script src="./audio-manifest.js"></script>
+  <script src="./audio-engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
