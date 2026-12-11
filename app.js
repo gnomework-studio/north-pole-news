@@ -6,18 +6,42 @@
 
 (function () {
   const STORAGE_KEY = 'npnn_state_v2';
-  const AUDIO_CACHE = 'npnn-audio-v3';
+  const AUDIO_CACHE =
+    window.NPNN_AUDIO_CACHE_NAME ||
+    `npnn-audio-${window.NPNN_AUDIO_VERSION || '2026-v1'}`;
 
-  const defaultState = {
-    listenedDays: [],
-    suspectTheory: null,
-    checkpoints: {}, // Permanent once locked: { "3": "comet", "6": "autowrapper", ... }
+  const defaultPrefs = {
     unlockAll: false,
     sfxEnabled: true,
     playbackRate: 1.0,
     installDismissed: false
   };
 
+  function getCurrentYearKey(dateObj) {
+    return String((dateObj || new Date()).getFullYear());
+  }
+
+  function defaultYearProgress() {
+    return {
+      listenedDays: [],
+      suspectTheory: null,
+      checkpoints: {} // Permanent once locked: { "3": "comet", "6": "autowrapper", ... }
+    };
+  }
+
+  function normalizeYearProgress(raw) {
+    if (!raw || typeof raw !== 'object') return defaultYearProgress();
+    return {
+      listenedDays: Array.isArray(raw.listenedDays) ? [...raw.listenedDays] : [],
+      suspectTheory: typeof raw.suspectTheory === 'string' ? raw.suspectTheory : null,
+      checkpoints:
+        raw.checkpoints && typeof raw.checkpoints === 'object' && !Array.isArray(raw.checkpoints)
+          ? { ...raw.checkpoints }
+          : {}
+    };
+  }
+
+  let activeYear = getCurrentYearKey();
   let state = loadState();
   let previewHeardDays = new Set(); // Ephemeral only during Parent Preview Mode (never persisted!)
   let selectedDay = 1;
@@ -32,25 +56,71 @@
 
   const engine = new window.NPNNBroadcastEngine();
 
-  function loadState() {
+  function loadState(dateObj) {
+    const yearKey = getCurrentYearKey(dateObj);
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return { ...defaultState };
+      if (!raw) {
+        const yr = defaultYearProgress();
+        return { ...defaultPrefs, ...yr, byYear: { [yearKey]: yr } };
+      }
       const parsed = JSON.parse(raw);
+      const prefs = {
+        unlockAll: Boolean(parsed.unlockAll),
+        sfxEnabled: parsed.sfxEnabled !== undefined ? Boolean(parsed.sfxEnabled) : true,
+        playbackRate: Number(parsed.playbackRate) || 1.0,
+        installDismissed: Boolean(parsed.installDismissed)
+      };
+      const byYear = {};
+      if (parsed.byYear && typeof parsed.byYear === 'object' && !Array.isArray(parsed.byYear)) {
+        for (const [k, v] of Object.entries(parsed.byYear)) {
+          if (/^\d{4}$/.test(k)) {
+            byYear[k] = normalizeYearProgress(v);
+          }
+        }
+      } else if (
+        Array.isArray(parsed.listenedDays) ||
+        parsed.suspectTheory ||
+        (parsed.checkpoints && typeof parsed.checkpoints === 'object')
+      ) {
+        // Migrate legacy flat progress into the current year
+        byYear[yearKey] = normalizeYearProgress(parsed);
+      }
+      if (!byYear[yearKey]) {
+        byYear[yearKey] = defaultYearProgress();
+      }
+      const yr = byYear[yearKey];
       return {
-        ...defaultState,
-        ...parsed,
-        listenedDays: Array.isArray(parsed.listenedDays) ? parsed.listenedDays : [],
-        checkpoints: parsed.checkpoints && typeof parsed.checkpoints === 'object' ? parsed.checkpoints : {}
+        ...prefs,
+        listenedDays: yr.listenedDays,
+        suspectTheory: yr.suspectTheory,
+        checkpoints: yr.checkpoints,
+        byYear
       };
     } catch {
-      return { ...defaultState };
+      const yr = defaultYearProgress();
+      return { ...defaultPrefs, ...yr, byYear: { [yearKey]: yr } };
     }
   }
 
   function saveState() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const yearKey = activeYear || getCurrentYearKey();
+      const byYear = state.byYear && typeof state.byYear === 'object' ? { ...state.byYear } : {};
+      byYear[yearKey] = {
+        listenedDays: state.listenedDays,
+        suspectTheory: state.suspectTheory,
+        checkpoints: state.checkpoints
+      };
+      state.byYear = byYear;
+      const payload = {
+        unlockAll: state.unlockAll,
+        sfxEnabled: state.sfxEnabled,
+        playbackRate: state.playbackRate,
+        installDismissed: state.installDismissed,
+        byYear
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {}
   }
 
@@ -212,9 +282,16 @@
   // --- Date Rollover Check (on init & visibilitychange) ---
 
   function checkDateRollover(forceJumpToToday) {
+    const currentYear = getCurrentYearKey();
+    const yearChanged = currentYear !== activeYear;
+    if (yearChanged) {
+      activeYear = currentYear;
+      state = loadState();
+      previewHeardDays.clear();
+    }
     const todayDay = getRealDecemberDay();
     const targetDay = todayDay > 0 ? todayDay : 1;
-    if (forceJumpToToday || todayDay !== lastRealDay) {
+    if (forceJumpToToday || yearChanged || todayDay !== lastRealDay) {
       lastRealDay = todayDay;
       if (selectedDay !== targetDay) {
         engine.stop();
@@ -967,6 +1044,19 @@
 
   // --- Offline MP3 Pre-Cache Downloader ---
 
+  function getAudioCacheKey(day) {
+    const entry = (window.NPNN_AUDIO_MANIFEST || {})[String(day)];
+    const path = (entry && entry.src) || `./audio/day-${String(day).padStart(2, '0')}.mp3`;
+    const absUrl = new URL(path, window.location.href);
+    return absUrl.origin + absUrl.pathname;
+  }
+
+  function isValidAudioResponse(res) {
+    if (!res || !res.ok || res.status !== 200 || res.redirected) return false;
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    return ct.includes('audio');
+  }
+
   async function downloadAllEpisodesOffline() {
     if (!('caches' in window)) {
       showToast('Offline download needs a modern mobile browser.');
@@ -974,29 +1064,74 @@
     }
     const btn = document.getElementById('downloadAllBtn');
     const status = document.getElementById('offlineStatusText');
+    const total = 25;
     btn.disabled = true;
 
     try {
       const cache = await caches.open(AUDIO_CACHE);
       let saved = 0;
-      for (let d = 1; d <= 25; d++) {
-        const path = `./audio/day-${String(d).padStart(2, '0')}.mp3`;
-        const absUrl = new URL(path, window.location.href);
-        const cacheKey = absUrl.origin + absUrl.pathname;
-        const existing = await cache.match(cacheKey);
-        if (!existing) {
-          const res = await fetch(cacheKey);
-          if (res.status === 200) await cache.put(cacheKey, res.clone());
+      const failedDays = [];
+
+      for (let d = 1; d <= total; d++) {
+        const cacheKey = getAudioCacheKey(d);
+        try {
+          const existing = await cache.match(cacheKey);
+          if (existing && isValidAudioResponse(existing)) {
+            saved++;
+          } else {
+            if (existing) {
+              await cache.delete(cacheKey);
+            }
+            const res = await fetch(cacheKey);
+            if (isValidAudioResponse(res)) {
+              await cache.put(cacheKey, res.clone());
+              saved++;
+            } else {
+              failedDays.push(d);
+            }
+          }
+        } catch {
+          failedDays.push(d);
         }
-        saved++;
-        btn.textContent = `Saving... (${saved} / 25)`;
+        btn.textContent = `Saving... (${saved} / ${total})`;
       }
-      status.textContent = 'All 25 recorded broadcasts are saved offline on this phone!';
-      btn.textContent = '✓ All 25 MP3s Saved Offline';
-      showToast('All 25 episodes ready for offline listening!');
+
+      // Verify all 25 episodes exist and are valid audio in Cache Storage
+      let verified = 0;
+      const missingDays = [];
+      for (let d = 1; d <= total; d++) {
+        const cacheKey = getAudioCacheKey(d);
+        const matched = await cache.match(cacheKey);
+        if (matched && isValidAudioResponse(matched)) {
+          verified++;
+        } else {
+          if (matched) {
+            await cache.delete(cacheKey).catch(() => {});
+          }
+          missingDays.push(d);
+        }
+      }
+
+      if (navigator.storage && typeof navigator.storage.persist === 'function') {
+        await navigator.storage.persist().catch(() => {});
+      }
+
+      if (verified === total && failedDays.length === 0 && missingDays.length === 0) {
+        status.textContent = 'All 25 recorded broadcasts are saved offline on this phone!';
+        btn.textContent = '✓ All 25 MP3s Saved Offline';
+        showToast('All 25 episodes ready for offline listening!');
+      } else {
+        const msg = `Saved ${verified}/${total}, tap to retry the missing ones`;
+        status.textContent = msg;
+        btn.textContent = msg;
+        showToast(msg);
+      }
+
+      return { saved: verified, total, failedDays, missingDays };
     } catch {
       btn.textContent = 'Retry Offline Download';
       showToast('Download interrupted — check your connection and try again.');
+      return { saved: 0, total, failedDays: Array.from({ length: total }, (_, i) => i + 1), missingDays: [] };
     } finally {
       btn.disabled = false;
     }
@@ -1343,10 +1478,20 @@
   }
 
   window.__NPNN_TEST__ = {
+    AUDIO_CACHE,
     getRealDecemberDay,
+    getCurrentYearKey,
     checkDateRollover,
+    downloadAllEpisodesOffline,
+    loadState,
     engine,
-    getState: () => ({ ...state, selectedDay, lastRealDay, previewHeard: Array.from(previewHeardDays) })
+    getState: () => ({
+      ...state,
+      activeYear,
+      selectedDay,
+      lastRealDay,
+      previewHeard: Array.from(previewHeardDays)
+    })
   };
 
   init();

@@ -1,5 +1,8 @@
 /** Auto-generated MP3 audio manifest & synchronized segment timestamps */
-window.NPNN_AUDIO_MANIFEST = {
+(function (root) {
+  root.NPNN_AUDIO_VERSION = '2026-v1';
+  root.NPNN_AUDIO_CACHE_NAME = `npnn-audio-${root.NPNN_AUDIO_VERSION}`;
+  root.NPNN_AUDIO_MANIFEST = {
   "1": {
     "src": "./audio/day-01.mp3",
     "duration": 92.68,
@@ -250,4 +253,5 @@ window.NPNN_AUDIO_MANIFEST = {
       72.46
     ]
   }
-};
+  };
+})(typeof self !== 'undefined' ? self : (typeof window !== 'undefined' ? window : globalThis));

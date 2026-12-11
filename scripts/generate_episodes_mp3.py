@@ -242,10 +242,15 @@ async def main():
     for day, info in results:
         manifest[str(day)] = info
 
+    audio_version = '2026-v1'
     ordered = {str(d): manifest[str(d)] for d in sorted(int(k) for k in manifest)}
     manifest_js = (
         '/** Auto-generated MP3 audio manifest & synchronized segment timestamps */\n'
-        f'window.NPNN_AUDIO_MANIFEST = {json.dumps(ordered, indent=2)};\n'
+        '(function (root) {\n'
+        f"  root.NPNN_AUDIO_VERSION = '{audio_version}';\n"
+        '  root.NPNN_AUDIO_CACHE_NAME = `npnn-audio-${root.NPNN_AUDIO_VERSION}`;\n'
+        f'  root.NPNN_AUDIO_MANIFEST = {json.dumps(ordered, indent=2)};\n'
+        "})(typeof self !== 'undefined' ? self : (typeof window !== 'undefined' ? window : globalThis));\n"
     )
     manifest_path.write_text(manifest_js, encoding='utf-8')
     total_kb = sum((AUDIO_DIR / f'day-{d:02d}.mp3').stat().st_size for d in range(1, 26)) // 1024
