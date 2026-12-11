@@ -35,11 +35,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => {
-            if (key === CACHE_NAME || key === AUDIO_CACHE) return false;
-            if (key.startsWith('npnn-audio-')) return true;
-            return true;
-          })
+          .filter((key) => key.startsWith('npnn-') && key !== CACHE_NAME && key !== AUDIO_CACHE)
           .map((key) => caches.delete(key))
       )
     )
