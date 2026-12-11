@@ -1715,6 +1715,15 @@ button {
   font-size: 0.84rem;
 }
 
+.settings-version {
+  margin-top: 14px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  opacity: 0.8;
+}
+
 /* Toast Notification */
 .toast {
   position: fixed;

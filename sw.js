@@ -1,6 +1,6 @@
 importScripts('./audio-manifest.js');
 
-const CACHE_NAME = 'npnn-north-pole-v5';
+const CACHE_NAME = 'npnn-north-pole-v0.1.0';
 const AUDIO_VERSION = self.NPNN_AUDIO_VERSION || '2026-v1';
 const AUDIO_CACHE = self.NPNN_AUDIO_CACHE_NAME || `npnn-audio-${AUDIO_VERSION}`;
 const NETWORK_TIMEOUT_MS = 3000;

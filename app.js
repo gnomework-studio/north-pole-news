@@ -5,6 +5,7 @@
  */
 
 (function () {
+  const APP_VERSION = 'v0.1.0';
   const STORAGE_KEY = 'npnn_state_v2';
   const AUDIO_CACHE =
     window.NPNN_AUDIO_CACHE_NAME ||
@@ -1470,6 +1471,8 @@
     selectedDay = lastRealDay > 0 ? lastRealDay : 1;
     engine.sfxEnabled = state.sfxEnabled;
     engine.setPlaybackRate(state.playbackRate || 1.0);
+    const verEl = document.getElementById('appVersion');
+    if (verEl) verEl.textContent = `NPNN 12.25 FM · ${APP_VERSION}`;
     bindEvents();
     setupPWA();
     renderOnAir();
@@ -1478,6 +1481,7 @@
   }
 
   window.__NPNN_TEST__ = {
+    APP_VERSION,
     AUDIO_CACHE,
     getRealDecemberDay,
     getCurrentYearKey,
